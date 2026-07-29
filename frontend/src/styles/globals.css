@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary-deep: #16381E;
+  --primary-forest: #1E5128;
+  --primary-leaf: #2E7D32;
+  --primary-mint: #4E9F3D;
+  --primary-lime: #D8E9A8;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #0b130c;
+  color: #191C19;
+}

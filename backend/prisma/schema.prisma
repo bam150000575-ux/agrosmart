@@ -1,0 +1,193 @@
+// Prisma Schema for AgroSmart SPK Fuzzy MySQL Database
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String           @id @default(uuid())
+  email        String           @unique
+  password     String
+  fullName     String
+  role         String           @default("FARMER")
+  avatarUrl    String?
+  location     String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  analisisList Analisis[]
+  riwayatList  Riwayat[]
+  fieldPlots   FieldPlot[]
+  analyses     AnalysisRecord[]
+
+  @@map("users")
+}
+
+model Tanaman {
+  id                    String          @id @default(uuid())
+  namaTanaman           String          @unique
+  namaLatin             String
+  kategori              String
+  deskripsi             String?         @db.Text
+  optimalPhMin          Float
+  optimalPhMax          Float
+  optimalSuhuMin        Float
+  optimalSuhuMax        Float
+  optimalKelembapanMin  Float
+  optimalKelembapanMax  Float
+  waktuPanen            String
+  imageUrl              String
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  rules                 RuleFuzzy[]
+  analisisList          Analisis[]
+  hasilAnalisisList     HasilAnalisis[]
+
+  @@map("tanaman")
+}
+
+model Kriteria {
+  id           String   @id @default(uuid())
+  kodeKriteria String   @unique
+  namaKriteria String
+  bobot        Float
+  satuan       String
+  createdAt    DateTime @default(now())
+
+  @@map("kriteria")
+}
+
+model RuleFuzzy {
+  id                   String   @id @default(uuid())
+  tanamanId            String
+  kondisiPh            String
+  kondisiSuhu          String
+  kondisiKelembapan    String
+  rekomendasiNpk       String
+  rekomendasiPengairan String
+  skorKesesuaian       Int
+  createdAt            DateTime @default(now())
+  tanaman              Tanaman  @relation(fields: [tanamanId], references: [id], onDelete: Cascade)
+
+  @@map("rule_fuzzy")
+}
+
+model Analisis {
+  id          String         @id @default(uuid())
+  userId      String
+  tanamanId   String
+  ph          Float
+  suhu        Float
+  kelembapan  Float
+  createdAt   DateTime       @default(now())
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tanaman     Tanaman        @relation(fields: [tanamanId], references: [id], onDelete: Cascade)
+  hasil       HasilAnalisis?
+  riwayatList Riwayat[]
+
+  @@map("analisis")
+}
+
+model HasilAnalisis {
+  id                 String   @id @default(uuid())
+  analisisId         String   @unique
+  tanamanId          String
+  skorKesesuaian     Int
+  statusKesesuaian   String
+  dosisNpk           String
+  jadwalPengairan    String
+  saranPerlakuanJson String   @db.Text
+  createdAt          DateTime @default(now())
+  analisis           Analisis @relation(fields: [analisisId], references: [id], onDelete: Cascade)
+  tanaman            Tanaman  @relation(fields: [tanamanId], references: [id], onDelete: Cascade)
+
+  @@map("hasil_analisis")
+}
+
+model Riwayat {
+  id             String    @id @default(uuid())
+  userId         String
+  analisisId     String
+  ringkasanHasil String    @db.Text
+  status         String
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analisis       Analisis  @relation(fields: [analisisId], references: [id], onDelete: Cascade)
+
+  @@map("riwayat")
+}
+
+// Additional helper models mapped for full backward compatibility
+model FieldPlot {
+  id           String           @id @default(uuid())
+  userId       String
+  plotName     String
+  locationLat  Float?
+  locationLng  Float?
+  soilType     String?
+  altitude     Float?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses     AnalysisRecord[]
+  sensors      IoTSensor[]
+
+  @@map("field_plots")
+}
+
+model AnalysisRecord {
+  id               String      @id @default(uuid())
+  userId           String
+  plotId           String?
+  targetCrop       String
+  ph               Float
+  humidity         Float
+  temperature      Float
+  waterReq         Float?
+  suitabilityScore Int
+  status           String
+  adviceJson       String      @db.Text
+  npkFormulaJson   String      @db.Text
+  imageUrl         String?
+  createdAt        DateTime    @default(now())
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plot             FieldPlot?  @relation(fields: [plotId], references: [id], onDelete: SetNull)
+
+  @@map("analysis_records")
+}
+
+model CropGuide {
+  id               String   @id @default(uuid())
+  slug             String   @unique
+  cropName         String
+  scientificName   String
+  category         String
+  optimalPhMin     Float
+  optimalPhMax     Float
+  optimalTempMin   Float
+  optimalTempMax   Float
+  harvestDays      String
+  imageUrl         String
+  plantingStepsJson String  @db.Text
+  createdAt        DateTime @default(now())
+
+  @@map("crop_guides")
+}
+
+model IoTSensor {
+  id          String    @id @default(uuid())
+  plotId      String
+  sensorName  String
+  sensorType  String
+  status      String    @default("ONLINE")
+  battery     Int       @default(100)
+  lastReading String
+  updatedAt   DateTime  @updatedAt
+  plot        FieldPlot @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  @@map("iot_sensors")
+}
